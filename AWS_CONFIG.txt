@@ -1,0 +1,118 @@
+================================================================================
+AWS LAMBDA CONFIGURATION - COPY & PASTE VALUES
+================================================================================
+
+📦 DEPLOYMENT PACKAGE
+--------------------
+File: lambda_function.zip (15MB)
+Location: /Users/eagwu/DevProjects/python-sharepoint-files-to-aws-s3/lambda_function.zip
+
+Ready to upload to AWS Lambda!
+
+
+⚙️ LAMBDA CONFIGURATION
+-----------------------
+Function Name: sharepoint-to-s3-sync
+Runtime: Python 3.11 (or 3.12)
+Architecture: x86_64
+Handler: lambda_function.lambda_handler
+Timeout: 300 seconds (5 minutes)
+Memory: 512 MB
+Ephemeral storage: 512 MB
+
+
+🔐 ENVIRONMENT VARIABLES (Required)
+-----------------------------------
+TENANT_ID       = [Your Azure AD Tenant ID]
+CLIENT_ID       = [Your Azure AD Client ID]
+CLIENT_SECRET   = [Your Azure AD Client Secret]
+SHAREPOINT_URL  = https://[tenant].sharepoint.com/sites/[site]
+
+
+🔑 IAM PERMISSIONS (S3 Policy)
+------------------------------
+Attach this to Lambda execution role:
+
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Effect": "Allow",
+      "Action": [
+        "s3:PutObject",
+        "s3:PutObjectAcl"
+      ],
+      "Resource": "arn:aws:s3:::YOUR-BUCKET-NAME/*"
+    }
+  ]
+}
+
+Replace YOUR-BUCKET-NAME with your actual bucket name.
+
+
+🧪 TEST EVENT
+-------------
+Use this JSON to test your Lambda function:
+
+{
+  "s3_bucket": "your-bucket-name",
+  "s3_prefix": "sharepoint-files",
+  "s3_region": "us-east-1",
+  "folder_path": "root"
+}
+
+Parameters:
+- s3_bucket:   (Required) Your S3 bucket name
+- s3_prefix:   (Optional) Folder path in S3, default: ""
+- s3_region:   (Optional) AWS region, default: "us-east-1"
+- folder_path: (Optional) SharePoint folder ID or "root", default: "root"
+
+
+✅ EXPECTED RESPONSE (Success)
+-----------------------------
+{
+  "statusCode": 200,
+  "body": {
+    "message": "Transfer completed",
+    "uploaded": 15,
+    "failed": 0,
+    "success": true
+  }
+}
+
+
+📊 MONITORING
+-------------
+CloudWatch Logs: 
+  AWS Console → CloudWatch → Log groups → /aws/lambda/sharepoint-to-s3-sync
+
+Metrics to watch:
+  - Invocations
+  - Errors
+  - Duration
+  - Throttles
+
+
+🎯 DEPLOYMENT STEPS (Quick)
+---------------------------
+1. Open AWS Lambda Console
+2. Create Function → Author from scratch
+3. Upload lambda_function.zip
+4. Set handler to: lambda_function.lambda_handler
+5. Set timeout to 5 minutes
+6. Add environment variables (4 required)
+7. Add S3 write permissions to IAM role
+8. Test with sample event
+9. Check CloudWatch logs
+
+
+📞 SUPPORT
+----------
+See DEPLOYMENT_GUIDE.md for detailed instructions
+See QUICK_START.md for 5-minute deployment
+See README.md for architecture overview
+
+
+================================================================================
+
+

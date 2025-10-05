@@ -1,45 +1,120 @@
-# python-sharepoint-files-to-aws-s3
-Using Python to download files from SharePoint and upload to AWS S3 bucket
-Using Python 3.8.5 should work with python 3.7 and above
+# SharePoint to AWS S3 Sync
 
-## Usage
+Sync files from SharePoint to AWS S3 - optimized for AWS Lambda deployment.
 
-The script now supports flexible folder downloading with command-line arguments:
+## Features
 
-### List available folders and files
+- **Stream directly to S3** - No local storage needed
+- **Lambda-ready** - Designed for serverless deployment
+- **Simple configuration** - Environment variables only
+- **Recursive folder sync** - Automatically handles nested folders
+
+## Quick Start (Local)
+
+1. Install dependencies:
 ```bash
-python main.py --list
+pip install requests boto3 python-dotenv
 ```
 
-### List available pages
-```bash
-python main.py --list-pages
+2. Create `.env` file:
+```env
+TENANT_ID=your-tenant-id
+CLIENT_ID=your-client-id
+CLIENT_SECRET=your-client-secret
+SHAREPOINT_URL=https://yourtenant.sharepoint.com/sites/yoursite
+S3_BUCKET=your-bucket-name
+S3_PREFIX=optional/prefix
+S3_REGION=us-east-1
+FOLDER_PATH=root
 ```
 
-### Download a specific folder
+3. Run:
 ```bash
-python main.py --folder "My Documents" --output "downloaded_files"
+python main.py
 ```
 
-### Download SharePoint site pages
+## AWS Lambda Deployment
+
+### 1. Package Dependencies
+
 ```bash
-python main.py --pages --output "site_pages"
+pip install -t package requests boto3
+cd package
+zip -r ../lambda_function.zip .
+cd ..
+zip -g lambda_function.zip lambda_function.py sharepoint_client.py s3_uploader.py
 ```
 
-### Download root directory contents
-```bash
-python main.py --output "root_contents"
+### 2. Create Lambda Function
+
+- Runtime: Python 3.9+
+- Handler: `lambda_function.lambda_handler`
+- Timeout: 5 minutes (adjust based on file sizes)
+- Memory: 512 MB (adjust based on needs)
+
+### 3. Set Environment Variables
+
+In Lambda console, add:
+- `TENANT_ID`
+- `CLIENT_ID`
+- `CLIENT_SECRET`
+- `SHAREPOINT_URL`
+
+### 4. Configure IAM Role
+
+Lambda needs S3 permissions:
+```json
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Effect": "Allow",
+      "Action": [
+        "s3:PutObject",
+        "s3:PutObjectAcl"
+      ],
+      "Resource": "arn:aws:s3:::your-bucket-name/*"
+    }
+  ]
+}
 ```
 
-### Command line options:
-- `--folder` or `-f`: Specify the folder name to download
-- `--output` or `-o`: Specify local directory to save files (default: "data")
-- `--list` or `-l`: List available folders and files without downloading
-- `--pages` or `-p`: Download SharePoint site pages
-- `--list-pages`: List available pages without downloading
+### 5. Invoke Lambda
 
-### Environment variables required:
-- `TENANT_ID`: Your Azure AD tenant ID
-- `CLIENT_ID`: Your Azure AD application client ID  
-- `CLIENT_SECRET`: Your Azure AD application client secret
-- `SHAREPOINT_URL`: The SharePoint site URL
+Event payload:
+```json
+{
+  "s3_bucket": "my-bucket",
+  "s3_prefix": "sharepoint-files",
+  "s3_region": "us-east-1",
+  "folder_path": "root"
+}
+```
+
+## Environment Variables
+
+### Required
+- `TENANT_ID`: Azure AD tenant ID
+- `CLIENT_ID`: Azure AD application client ID  
+- `CLIENT_SECRET`: Azure AD application client secret
+- `SHAREPOINT_URL`: SharePoint site URL
+- `S3_BUCKET`: S3 bucket name (or pass in Lambda event)
+
+### Optional
+- `S3_PREFIX`: S3 prefix/folder path (default: "")
+- `S3_REGION`: AWS region (default: "us-east-1")
+- `FOLDER_PATH`: SharePoint folder to sync (default: "root")
+
+## Architecture
+
+- **sharepoint_client.py**: Handles SharePoint authentication and file streaming
+- **s3_uploader.py**: Uploads file content directly to S3
+- **lambda_function.py**: AWS Lambda handler
+- **main.py**: Local execution script
+
+## Key Benefits for Lambda
+
+1. **No local storage** - Streams files directly from SharePoint to S3
+2. **Memory efficient** - Processes one file at a time
+3. **Stateless** - No cleanup needed between invocations
+4. **Simple** - Minimal dependencies and straightforward code

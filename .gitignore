@@ -77,3 +77,6 @@ uv.lock
 
 # Data
 data/
+
+
+*.zip
